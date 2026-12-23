@@ -1,10 +1,20 @@
 import multer from "multer";
+import os from "os";
 import path from "path";
 import fs from "fs";
 import { AppError } from "../utils/app-error.js";
 
-const uploadDir = path.join(process.cwd(), "uploads", "avatars");
-fs.mkdirSync(uploadDir, { recursive: true });
+const uploadDir = path.join(
+  process.env.VERCEL ? os.tmpdir() : process.cwd(),
+  "uploads",
+  "avatars",
+);
+
+try {
+  fs.mkdirSync(uploadDir, { recursive: true });
+} catch {
+  // Serverless filesystems may be read-only at module load time.
+}
 
 const storage = multer.diskStorage({
   destination: (_req, _file, cb) => cb(null, uploadDir),
@@ -13,7 +23,7 @@ const storage = multer.diskStorage({
     const safeExt = [".jpg", ".jpeg", ".png", ".webp"].includes(ext)
       ? ext
       : ".jpg";
-    const userId = (req as any).user?.id || "user";
+    const userId = (req as { user?: { id?: string } }).user?.id || "user";
     cb(null, `${userId}-${Date.now()}${safeExt}`);
   },
 });

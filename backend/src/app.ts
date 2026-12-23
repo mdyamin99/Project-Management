@@ -1,5 +1,5 @@
 import express from "express";
-import helmet from "helmet";
+import helmetImport from "helmet";
 import cors from "cors";
 import { rateLimit } from "express-rate-limit";
 import { pinoHttp } from "pino-http";
@@ -16,12 +16,21 @@ import contactRoutes from "./routes/contact.routes.js";
 import { logger } from "./utils/logger.js";
 import { errorMiddleware } from "./middleware/error.middleware.js";
 import { requestIdMiddleware } from "./middleware/request-id.middleware.js";
+import os from "os";
 import path from "path";
 
 import { setupPassport } from "./config/passport.js";
 import { connectDatabase } from "./config/database.js";
 
 const app = express();
+
+// Normalize helmet's default export (callable vs module namespace).
+const helmet = ((helmetImport as unknown as { default?: unknown }).default ??
+  helmetImport) as (options?: {
+  crossOriginResourcePolicy?: {
+    policy?: "same-origin" | "same-site" | "cross-origin";
+  };
+}) => express.RequestHandler;
 
 let databaseConnection: Promise<void> | null = null;
 
@@ -103,7 +112,12 @@ app.use("/api", taskRoutes);
 app.use("/api/projects", commentRoutes);
 app.use("/api/notifications", notificationRoutes);
 
-app.use("/uploads", express.static(path.join(process.cwd(), "uploads")));
+app.use(
+  "/uploads",
+  express.static(
+    path.join(process.env.VERCEL ? os.tmpdir() : process.cwd(), "uploads"),
+  ),
+);
 
 app.use(errorMiddleware);
 

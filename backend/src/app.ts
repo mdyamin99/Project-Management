@@ -19,8 +19,27 @@ import { requestIdMiddleware } from "./middleware/request-id.middleware.js";
 import path from "path";
 
 import { setupPassport } from "./config/passport.js";
+import { connectDatabase } from "./config/database.js";
 
 const app = express();
+
+let databaseConnection: Promise<void> | null = null;
+
+app.use(async (_req, _res, next) => {
+  try {
+    if (!databaseConnection) {
+      databaseConnection = connectDatabase().catch((error) => {
+        databaseConnection = null;
+        throw error;
+      });
+    }
+
+    await databaseConnection;
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
 
 const apiLimiter = rateLimit({
   windowMs: 15 * 60 * 1000,
